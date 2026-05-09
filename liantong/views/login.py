@@ -67,11 +67,6 @@ def login(request):
     else:
         form = LoginForm(data=request.POST)
 
-        print("=" * 50)
-        print("【登录调试信息】")
-        print(f"POST数据: {request.POST}")
-        print(f"表单是否有效: {form.is_valid()}")
-
         if not form.is_valid():
             print(f"表单错误: {form.errors}")
 
@@ -79,35 +74,20 @@ def login(request):
             user_input_code = form.cleaned_data.pop("code")
             code = request.session.get("image_code", "")
 
-            print(f"用户输入验证码: '{user_input_code}'")
-            print(f"Session中验证码: '{code}'")
-            print(f"验证码是否匹配: {user_input_code.lower() == code.lower()}")
-            print(f"用户名: {form.cleaned_data.get('username')}")
-            print(f"密码(MD5): {form.cleaned_data.get('password')}")
-
             if user_input_code.lower() != code.lower():
-                print("❌ 验证码错误")
                 form.add_error("code", ValidationError("验证码错误"))
-                print("=" * 50)
                 return render(request, 'login.html', {"form": form})
             else:
-                print("✓ 验证码正确，查询数据库...")
                 admin_object = models.Admin.objects.filter(**form.cleaned_data).first()
-                print(f"数据库查询结果: {admin_object}")
 
                 if not admin_object:
-                    print("❌ 用户名或密码错误")
                     form.add_error("password", ValidationError("用户名或密码错误"))
-                    print("=" * 50)
                     return render(request, 'login.html', {"form": form})
                 else:
-                    print(f"✓ 登录成功！用户ID: {admin_object.id}")
                     request.session["info"] = {"id": admin_object.id, "username": admin_object.username}
                     request.session.set_expiry(60 * 60 * 24 * 7)
-                    print("=" * 50)
                     return redirect("/admin/list/")
         else:
-            print("=" * 50)
             return render(request, 'login.html', {"form": form})
 
 

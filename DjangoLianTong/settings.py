@@ -59,7 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-'corsheaders.middleware.CorsMiddleware',   #中间件
+    'corsheaders.middleware.CorsMiddleware',   #中间件
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -90,37 +90,15 @@ TEMPLATES = [
 WSGI_APPLICATION = 'DjangoLianTong.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.mysql',
-#         'NAME': 'liantong',  # 数据库名字
-#         'USER': 'root',
-#         'PASSWORD': '123456',
-#         'HOST': '127.0.0.1',  # 那台机器安装了MySQL
-#         'PORT': 3306,
-#     }
-# }
-
-# ... existing code ...
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'liantong',
-        'USER': 'root',
-        'PASSWORD': '123456',
-        'HOST': '127.0.0.1',
-        'PORT': 3306,
+        'NAME': os.environ.get('DB_NAME', 'liantong'),
+        'USER': os.environ.get('DB_USER', 'root'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', '123456'),
+        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'PORT': os.environ.get('DB_PORT', '3306'),
         'OPTIONS': {
             'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",  #启用严格模式，数据不符合要求直接报错而非警告
             'charset': 'utf8mb4',  #支持完整的 Unicode 字符集（包括 emoji）
@@ -128,17 +106,16 @@ DATABASES = {
     }
 }
 
-# ... existing code ...
+#将databases中的内容改为环境变量
+
 
 # Deleted:TIME_ZONE = 'UTC'
 TIME_ZONE = 'Asia/Shanghai'
 
-# ... existing code ...
 
 
 
-# Password validation
-# https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -175,7 +152,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 
 
-# ==================== 新增：REST Framework配置 ====================
+# 新增：REST Framework配置
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -206,7 +183,7 @@ SIMPLE_JWT = {
     'USER_ID_CLAIM': 'user_id',
 }
 
-# ==================== 新增：Redis缓存配置 ====================
+#  新增：Redis缓存配置
 CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',
