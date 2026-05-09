@@ -1,0 +1,129 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div style="margin-bottom: 10px" class="clearfix">
+            <a class="btn btn-success" href="/admin/add/">
+                <span class="glyphicon glyphicon-plus-sign" aria-hidden="true"></span>
+                新建管理员
+            </a>
+
+            <div style="float: right;width: 300px;">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control" placeholder="关键字"
+                               value="{{ search_data }}">
+                        <span class="input-group-btn">
+                        <button class="btn btn-default" type="submit">
+                            <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                        </button>
+                      </span>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+        <div class="panel panel-default">
+            <!-- Default panel contents -->
+            <div class="panel-heading">
+                <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
+                管理员列表
+            </div>
+
+            <!-- Table -->
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>管理员用户名</th>
+                    <th>管理员密码</th>
+                    <th>重置密码</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for obj in queryset %}
+                    <tr>
+                        <th>{{ obj.id }}</th>
+                        <td>{{ obj.username }}</td>
+                        <td>*******</td>
+                        <td>
+                            <a href="/admin/{{ obj.id }}/reset/">重置密码</a>
+                        </td>
+                        <td>
+                            <a class="btn btn-primary btn-xs" href="/admin/{{ obj.id }}/edit/">编辑</a>
+                            <a class="btn btn-danger btn-xs delete-btn" href="javascript:void(0);" data-id="{{ obj.id }}" data-url="/admin/{{ obj.id }}/delete/">删除</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="pagination">
+            {{ page_string }}
+        </ul>
+    </div>
+{% endblock %}
+
+{% block js %}
+<script>
+$(function() {
+    // 删除按钮点击事件
+    $(document).on('click', '.delete-btn', function() {
+        var btn = $(this);
+        var id = btn.data('id');
+        var url = btn.data('url');
+
+        // ✅ 显示确认对话框
+        LiantongUtils.Message.confirm('确定要删除这个管理员吗？此操作不可恢复！', function() {
+            // 显示加载状态
+            LiantongUtils.Loading.show(btn, '删除中...');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                success: function(response) {
+                    // ✅ 显示成功提示
+                    LiantongUtils.Message.success('删除成功');
+
+                    // 淡出删除行
+                    btn.closest('tr').fadeOut(300, function() {
+                        $(this).remove();
+                    });
+                },
+                error: function(xhr) {
+                    // ✅ 显示错误提示
+                    var errorMsg = xhr.responseJSON?.message || '删除失败，请稍后重试';
+                    LiantongUtils.Message.error(errorMsg);
+                },
+                complete: function() {
+                    // 恢复按钮状态
+                    LiantongUtils.Loading.hide(btn);
+                }
+            });
+        });
+    });
+
+    // 获取 CSRF Token
+    function getCookie(name) {
+        var cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                var cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

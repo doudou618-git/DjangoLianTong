@@ -1,0 +1,57 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <h3 class="panel-title"> 新建账单 </h3>
+            </div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors }}
+                            </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                        <div class="form-group">
+                            <label>{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="alert alert-danger" style="margin-top: 5px;">
+                                    {{ field.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-primary">提交</button>
+                </form>
+                <a href="/bill/list/">返回</a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block css %}
+    <link rel="stylesheet" href="/static/plugins/bootstrap-datepicker/css/bootstrap-datepicker.css">
+{% endblock %}
+
+{% block js %}
+    <script src="/static/plugins/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
+    <script src="/static/plugins/bootstrap-datepicker/locales/bootstrap-datepicker.zh-CN.min.js"></script>
+    <script>        $(function () {
+            // 初始化日期选择器，绑定到 ID 为 id_opening_data 的输入框
+            $('#id_month').datepicker({
+                format: "yyyy-mm",
+                language: "zh-CN",
+                autoclose: true,
+                todayHighlight: true ,
+                minViewMode: 1,
+                startView: 1
+            });
+        });
+    </script>
+{% endblock %}

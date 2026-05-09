@@ -1,0 +1,211 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div style="margin-bottom: 10px" class="clearfix">
+            <a class="btn btn-success" href="/user/add/">
+                <span class="glyphicon glyphicon-plus-sign" aria-hidden="true"></span>
+                添加新用户
+            </a>
+
+
+
+            <div style="float: right; width: 900px;">
+                <form method="get" class="form-inline">
+                    <div class="form-group">
+                        <input type="text" name="name" class="form-control" placeholder="用户名" value="{{ search_name }}">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" name="phone" class="form-control" placeholder="手机号" value="{{ search_phone }}">
+                    </div>
+                    <div class="form-group">
+                        <select name="status" class="form-control">
+                            <option value="">欠费状态</option>
+                            <option value="1" {% if search_status == "1" %}selected{% endif %}>未欠费</option>
+                            <option value="2" {% if search_status == "2" %}selected{% endif %}>已欠费</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select name="package" class="form-control">
+                            <option value="">套餐</option>
+                            {% for pkg in package_list %}
+                                <option value="{{ pkg.id }}" {% if pkg.id|stringformat:"s" == search_package %}selected{% endif %}>{{ pkg.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select name="store" class="form-control">
+                            <option value="">所属营业厅</option>
+                            {% for store in store_list %}
+                                <option value="{{ store.id }}" {% if store.id|stringformat:"s" == search_store %}selected{% endif %}>{{ store.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="btn btn-default" type="submit">
+                        <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
+
+
+        </div>
+        <div class="panel panel-default">
+            <!-- Default panel contents -->
+            <div class="panel-heading">
+                <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
+                用户列表
+            </div>
+
+            <!-- Table -->
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>手机号</th>
+                    <th>身份证号</th>
+                    <th>开户时间</th>
+                    <th>余额</th>
+                    <th>套餐</th>
+                    <th>欠费状态</th>
+                    <th>所属营业厅</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for obj in queryset %}
+                    <tr>
+                        <th>{{ obj.id }}</th>
+                        <td>{{ obj.name }}</td>
+                        <td>{{ obj.phone }}</td>
+                        <td>{{ obj.id_card }}</td>
+                        <td>{{ obj.opening_data }}</td>
+                        <td>{{ obj.balance }}</td>
+                        <td>{{ obj.package.name }}</td>
+                        <td style="color: {% if obj.status == 1 %}green{% else %}red{% endif %};">
+                            {{ obj.get_status_display }}
+                        </td>
+                        <td>{{ obj.store.name }}</td>
+
+                        <td>
+                            <button class="btn btn-warning btn-xs toggle-status-btn" data-id="{{ obj.id }}">
+                                切换欠费状态
+                            </button>
+                            <a class="btn btn-primary btn-xs" href="/user/{{ obj.id }}/edit/">编辑</a>
+                            <button class="btn btn-danger btn-xs delete-btn" data-id="{{ obj.id }}" data-url="/user/{{ obj.id }}/delete/">删除</button>
+                        </td>
+                    </tr>
+                {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="pagination">
+            {{ page_string }}
+        </ul>
+    </div>
+{% endblock %}
+
+
+{% block js %}
+    <script>
+    $(document).ready(function(){
+        $('.toggle-status-btn').click(function(){
+            var btn = $(this);
+            var userId = btn.data('id');
+            var row = btn.closest('tr');
+            var statusCell = row.children('td').eq(6);
+
+            // 显示加载状态
+            LiantongUtils.Loading.show(btn, '切换中...');
+
+            $.ajax({
+                url: '/user/' + userId + '/toggle_status/',
+                type: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                success: function(response){
+                    if(response.status === 'success'){
+                        // 更新状态显示
+                        statusCell.text(response.new_status_display);
+                        if(response.new_status == 1){
+                            statusCell.css('color', 'green');
+                        } else {
+                            statusCell.css('color', 'red');
+                        }
+
+                        // ✅ 显示成功提示
+                        LiantongUtils.Message.success('状态切换成功：' + response.new_status_display);
+                    } else {
+                        // ✅ 显示错误提示
+                        LiantongUtils.Message.error('切换失败: ' + response.message);
+                    }
+                },
+                error: function(xhr, status, error){
+                    // ✅ 显示错误提示
+                    LiantongUtils.Message.error('请求失败，请稍后重试');
+                },
+                complete: function() {
+                    // 恢复按钮状态
+                    LiantongUtils.Loading.hide(btn);
+                }
+            });
+        });
+
+        // 删除按钮点击事件
+        $('.delete-btn').click(function(){
+            var btn = $(this);
+            var userId = btn.data('id');
+            var deleteUrl = btn.data('url');
+
+            // 确认删除
+            if(!confirm('确定要删除该用户吗？此操作不可恢复！')){
+                return;
+            }
+
+            // 显示加载状态
+            LiantongUtils.Loading.show(btn, '删除中...');
+
+            $.ajax({
+                url: deleteUrl,
+                type: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                success: function(response){
+                    // 删除成功后刷新页面
+                    LiantongUtils.Message.success('删除成功');
+                    setTimeout(function(){
+                        location.reload();
+                    }, 1000);
+                },
+                error: function(xhr, status, error){
+                    // 显示错误提示
+                    LiantongUtils.Message.error('删除失败，请稍后重试');
+                },
+                complete: function() {
+                    // 恢复按钮状态
+                    LiantongUtils.Loading.hide(btn);
+                }
+            });
+        });
+
+        function getCookie(name) {
+            var cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                var cookies = document.cookie.split(';');
+                for (var i = 0; i < cookies.length; i++) {
+                    var cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    });
+    </script>
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div style="margin-bottom: 10px" class="clearfix">
+            <!-- 触发模态框的按钮 -->
+            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#addBillModal">
+                <span class="glyphicon glyphicon-plus-sign" aria-hidden="true"></span>
+                新建账单
+            </button>
+
+            <div style="float: right;width: 300px;">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control" placeholder="关键字"
+                               value="{{ search_data }}">
+                        <span class="input-group-btn">
+                        <button class="btn btn-default" type="submit">
+                            <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                        </button>
+                      </span>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 列表内容区域，用于 AJAX 刷新 -->
+        <div id="list-content">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
+                    账单表
+                </div>
+                <table class="table table-bordered">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>所属用户</th>
+                        <th>账单月份</th>
+                        <th>当月费用</th>
+                        <th>缴费状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for obj in queryset %}
+                        <tr>
+                            <th>{{ obj.id }}</th>
+                            <td>{{ obj.user.name }}</td>
+                            <td>{{ obj.month }}</td>
+                            <td>{{ obj.money }}</td>
+                            <td style="color: {% if obj.status == 1 %}red{% else %}green{% endif %};">
+                                {{ obj.get_status_display }}
+                            </td>
+                            <td>
+                                <a class="btn btn-primary btn-xs" href="/bill/{{ obj.id }}/edit/">编辑</a>
+                                <a class="btn btn-danger btn-xs delete-btn" data-id="{{ obj.id }}" href="javascript:void(0);">删除</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center">暂无数据</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <ul class="pagination">
+                {{ page_string }}
+            </ul>
+        </div>
+    </div>
+
+    <!-- 模态框 (Modal) -->
+    <div class="modal fade" id="addBillModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="myModalLabel">新建账单</h4>
+                </div>
+                <div class="modal-body">
+                    <form id="addBillForm">
+                        {% csrf_token %}
+                        <!-- 全局错误提示 -->
+                        <div id="form-error-msg" class="alert alert-danger" style="display:none;"></div>
+
+                        <!-- 手动渲染表单字段，以便更好地控制布局 -->
+                        <div class="form-group">
+                            <label>{{ form.user.label }}</label>
+                            {{ form.user }}
+                        </div>
+                        <div class="form-group">
+                            <label>{{ form.month.label }}</label>
+                            {{ form.month }}
+                        </div>
+                        <div class="form-group">
+                            <label>{{ form.money.label }}</label>
+                            {{ form.money }}
+                        </div>
+                        <div class="form-group">
+                            <label>{{ form.status.label }}</label>
+                            {{ form.status }}
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="btn-save-bill">提交</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block js %}
+    <script src="/static/plugins/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
+    <script src="/static/plugins/bootstrap-datepicker/locales/bootstrap-datepicker.zh-CN.min.js"></script>
+    <script>
+        $(function () {
+            // 初始化日期选择器
+            $('#id_month').datepicker({
+                format: "yyyy-mm",
+                language: "zh-CN",
+                autoclose: true,
+                todayHighlight: true,
+                minViewMode: 1,
+                startView: 1
+            });
+
+            // 保存按钮点击事件
+            $('#btn-save-bill').click(function () {
+                var btn = $(this);
+
+                // 显示加载状态
+                LiantongUtils.Loading.show(btn, '提交中...');
+
+                $.ajax({
+                    url: '/bill/add/',
+                    type: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    data: $('#addBillForm').serialize(),
+                    success: function (res) {
+                        if (res.status === 'success') {
+                            // ✅ 显示成功提示
+                            LiantongUtils.Message.success('账单创建成功！');
+
+                            // 关闭模态框，清空表单
+                            $('#addBillModal').modal('hide');
+                            $('#addBillForm')[0].reset();
+                            $('#form-error-msg').hide();
+
+                            // 刷新列表
+                            refreshList();
+                        }
+                    },
+                    error: function (xhr) {
+                        var res = xhr.responseJSON;
+                        if (res && res.non_field_errors) {
+                            // ✅ 显示表单错误
+                            $('#form-error-msg').html(res.non_field_errors.join('<br>')).show();
+                            LiantongUtils.Message.error('提交失败，请检查输入');
+                        } else if (res && res.errors) {
+                            LiantongUtils.Message.error('提交失败，请检查输入');
+                            console.log(res.errors);
+                        } else {
+                            LiantongUtils.Message.error('网络错误，请稍后重试');
+                        }
+                    },
+                    complete: function () {
+                        // 恢复按钮状态
+                        LiantongUtils.Loading.hide(btn);
+                    }
+                });
+            });
+
+            // 刷新列表的函数
+            function refreshList() {
+                var currentUrl = window.location.href;
+                $.get(currentUrl, function(data) {
+                    var newContent = $(data).find('#list-content').html();
+                    $('#list-content').html(newContent);
+                });
+            }
+
+            // 获取 CSRF Token 的辅助函数
+            function getCookie(name) {
+                var cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    var cookies = document.cookie.split(';');
+                    for (var i = 0; i < cookies.length; i++) {
+                        var cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            // ✅ 为删除按钮添加确认提示
+            $(document).on('click', '.delete-btn', function(e) {
+                e.preventDefault();
+                var btn = $(this);
+                var billId = btn.data('id');
+
+                LiantongUtils.Message.confirm('确定要删除这个账单吗？此操作不可恢复！', function() {
+                    LiantongUtils.Loading.show(btn, '删除中...');
+
+                    $.ajax({
+                        url: '/bill/' + billId + '/delete/',
+                        type: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        success: function(response) {
+                            LiantongUtils.Message.success('删除成功');
+                            btn.closest('tr').fadeOut(300, function() {
+                                $(this).remove();
+                            });
+                        },
+                        error: function() {
+                            LiantongUtils.Message.error('删除失败，请稍后重试');
+                        },
+                        complete: function() {
+                            LiantongUtils.Loading.hide(btn);
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+{% endblock %}

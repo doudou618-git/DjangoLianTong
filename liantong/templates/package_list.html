@@ -1,0 +1,123 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div style="margin-bottom: 10px" class="clearfix">
+            <a class="btn btn-success" href="/package/add/">
+                <span class="glyphicon glyphicon-plus-sign" aria-hidden="true"></span>
+                新建联通套餐
+            </a>
+
+            <div style="float: right;width: 300px;">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control" placeholder="关键字"
+                               value="{{ search_data }}">
+                        <span class="input-group-btn">
+                        <button class="btn btn-default" type="submit">
+                            <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+                        </button>
+                      </span>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+        <div class="panel panel-default">
+            <!-- Default panel contents -->
+            <div class="panel-heading">
+                <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
+                联通套餐表
+            </div>
+
+            <!-- Table -->
+            <table class="table table-bordered">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>套餐名称</th>
+                    <th>月租</th>
+                    <th>流量(GB)</th>
+                    <th>通话时长(分钟)</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for obj in queryset %}
+                    <tr>
+                        <th>{{ obj.id }}</th>
+                        <td>{{ obj.name }}</td>
+                        <td>{{ obj.get_price_display }}</td>
+                        <td>{{ obj.get_flow_display }}</td>
+                        <td>{{ obj.get_call_time_display }}</td>
+                        <td>
+                            <a class="btn btn-primary btn-xs" href="/package/{{ obj.id }}/edit/">编辑</a>
+                            <a class="btn btn-danger btn-xs delete-btn" href="javascript:;" data-id="{{ obj.id }}" data-url="/package/{{ obj.id }}/delete/">删除</a>
+                        </td>
+
+                    </tr>
+                {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="pagination">
+            {{ page_string }}
+        </ul>
+    </div>
+{% endblock %}
+
+
+
+{% block js %}
+<script>
+$(function() {
+    // 删除功能
+    $(document).on('click', '.delete-btn', function() {
+        var btn = $(this);
+        var id = btn.data('id');
+        var url = btn.data('url');
+
+        LiantongUtils.Message.confirm('确定要删除这个套餐吗？', function() {
+            LiantongUtils.Loading.show(btn, '删除中...');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                success: function() {
+                    LiantongUtils.Message.success('删除成功');
+                    btn.closest('tr').fadeOut(300, function() {
+                        $(this).remove();
+                    });
+                },
+                error: function() {
+                    LiantongUtils.Message.error('删除失败，请稍后重试');
+                },
+                complete: function() {
+                    LiantongUtils.Loading.hide(btn);
+                }
+            });
+        });
+    });
+
+    function getCookie(name) {
+        var cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            var cookies = document.cookie.split(';');
+            for (var i = 0; i < cookies.length; i++) {
+                var cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+    <div class="container">
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <h3 class="panel-title">新建联通套餐</h3>
+            </div>
+            <div class="panel-body">
+                <form method="post" id="packageForm">
+                    {% csrf_token %}
+
+                    {% for field in form %}
+                        <div class="form-group">
+                            <label>{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="alert alert-danger" style="margin-top: 5px;">
+                                    {{ field.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-primary">提交</button>
+                </form>
+                <a href="/package/list/">返回</a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block js %}
+<script>
+    // 确保页面加载完成后再执行
+    document.addEventListener('DOMContentLoaded', function() {
+        // 套餐配置：月租、流量(GB)、通话时长(分钟)的对应关系
+        const packageConfig = {
+            19: { flow: 19, call_time: 190 },
+            29: { flow: 29, call_time: 290 },
+            39: { flow: 39, call_time: 390 },
+            49: { flow: 49, call_time: 490 },
+            59: { flow: 59, call_time: 590 },
+            69: { flow: 69, call_time: 690 },
+
+        };
+
+        // 获取表单字段
+        const priceField = document.getElementById('id_price');
+        const flowField = document.getElementById('id_flow');
+        const callTimeField = document.getElementById('id_call_time');
+
+        // 当月租改变时
+        if (priceField) {
+            priceField.addEventListener('change', function() {
+                const selectedPrice = parseInt(this.value);
+                if (packageConfig[selectedPrice]) {
+                    flowField.value = packageConfig[selectedPrice].flow;
+                    callTimeField.value = packageConfig[selectedPrice].call_time;
+                }
+            });
+        }
+
+        // 当流量改变时，自动匹配对应的月租
+        if (flowField) {
+            flowField.addEventListener('change', function() {
+                const selectedFlow = parseInt(this.value);
+                for (let price in packageConfig) {
+                    if (packageConfig[price].flow === selectedFlow) {
+                        priceField.value = price;
+                        callTimeField.value = packageConfig[price].call_time;
+                        break;
+                    }
+                }
+            });
+        }
+
+        // 当通话时长改变时，自动匹配对应的月租
+        if (callTimeField) {
+            callTimeField.addEventListener('change', function() {
+                const selectedCallTime = parseInt(this.value);
+                for (let price in packageConfig) {
+                    if (packageConfig[price].call_time === selectedCallTime) {
+                        priceField.value = price;
+                        flowField.value = packageConfig[price].flow;
+                        break;
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
